@@ -27,7 +27,31 @@ function useRouteChanges(): void {
   }, [pathname, hash]);
 }
 
+/** En panel.airconsolutionsac.com solo se muestra el panel (agenda, reservas, clientes), sin la página pública. */
+const IS_PANEL = typeof location !== 'undefined' && location.hostname.startsWith('panel.');
+
+function PanelApp() {
+  useEffect(() => {
+    document.title = 'Agenda AIRCON | AIRCONSOLUTION SERVICES SAC';
+    document.body.classList.add('panel-mode');
+  }, []);
+  return (
+    <>
+      <main id="contenido" tabIndex={-1}>
+        <Suspense fallback={<div style={{ minHeight: '80vh' }} />}>
+          <AdminPage />
+        </Suspense>
+      </main>
+      <Toasts />
+    </>
+  );
+}
+
 export function App() {
+  return IS_PANEL ? <PanelApp /> : <SiteApp />;
+}
+
+function SiteApp() {
   useGlobalEffects();
   useRouteChanges();
 

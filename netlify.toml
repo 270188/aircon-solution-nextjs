@@ -52,6 +52,25 @@
   status = 200
   force = true
 
+# --- Panel en su propio subdominio: panel.airconsolutionsac.com muestra solo el panel ---
+[[redirects]]
+  from = "https://panel.airconsolutionsac.com/robots.txt"
+  to = "/robots-panel.txt"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "https://panel.airconsolutionsac.com/"
+  to = "/admin.html"
+  status = 200
+  force = true
+
+# Sin «force»: los archivos que existen (scripts, estilos, imágenes) se sirven tal cual.
+[[redirects]]
+  from = "https://panel.airconsolutionsac.com/*"
+  to = "/admin.html"
+  status = 200
+
 # --- Agenda interna de la empresa (citas, clientes, mantenimientos) ---
 [[redirects]]
   from = "/agenda"

@@ -114,3 +114,9 @@
     .ag-row { display: flex; gap: 8px; }
     .ag-danger { color: var(--red-500); border-color: var(--red-500); }
 }
+
+/* En panel.airconsolutionsac.com no hay cabecera de la página pública: el panel empieza arriba. */
+.panel-mode .c-admin-page {
+  padding-top: max(24px, env(safe-area-inset-top, 0px));
+  min-height: 100vh;
+}
