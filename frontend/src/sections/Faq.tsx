@@ -24,15 +24,19 @@ export function Faq() {
           </div>
           <div className="list">
             {faqs.map((f, i) => (
-              <div key={f.q} className={`item${open === i ? ' open' : ''}`} data-reveal="up" style={delay(i * 70)}>
-                <h3>
-                  <button type="button" id={`faq-q${i}`} aria-expanded={open === i} aria-controls={`faq-a${i}`} onClick={() => setOpen(open === i ? -1 : i)}>
-                    <span>{f.q}</span>
-                    <span className="plus" aria-hidden="true"></span>
-                  </button>
-                </h3>
-                <div className="answer" id={`faq-a${i}`} role="region" aria-labelledby={`faq-q${i}`}>
-                  <div><p>{f.a}</p></div>
+              // La animación de entrada va en un contenedor aparte: React reescribe la clase de .item al abrir o cerrar
+              // y, si estuviera en el mismo elemento, borraría «is-visible» y la pregunta quedaría invisible.
+              <div key={f.q} data-reveal="up" style={delay(i * 70)}>
+                <div className={`item${open === i ? ' open' : ''}`}>
+                  <h3>
+                    <button type="button" id={`faq-q${i}`} aria-expanded={open === i} aria-controls={`faq-a${i}`} onClick={() => setOpen(open === i ? -1 : i)}>
+                      <span>{f.q}</span>
+                      <span className="plus" aria-hidden="true"></span>
+                    </button>
+                  </h3>
+                  <div className="answer" id={`faq-a${i}`} role="region" aria-labelledby={`faq-q${i}`}>
+                    <div><p>{f.a}</p></div>
+                  </div>
                 </div>
               </div>
             ))}
