@@ -175,6 +175,34 @@ async function clearLoginFailures(ip: string) {
   await sql('delete from admin_login_failures where ip = $1', [ip]);
 }
 
+// ---------- límite de envíos públicos ----------
+// Sin esto, un robot podría llenar todos los horarios de la agenda o inundar los mensajes de contacto.
+// Por conexión: RATE_PER_IP envíos de cada tipo por hora; entre todas: RATE_TOTAL por hora.
+const RATE_PER_IP: Record<string, number> = { booking: 5, contact: 5, newsletter: 5 };
+const RATE_TOTAL: Record<string, number> = { booking: 60, contact: 60, newsletter: 100 };
+const MAX_ACTIVE_PER_PHONE = 3;
+let hitsTableReady = false;
+
+async function rateLimit(req: Request, kind: string) {
+  if (!hitsTableReady) {
+    await sql(`create table if not exists public_hits (
+      ip varchar(64) not null, kind varchar(20) not null, hit_at timestamp with time zone not null default now())`);
+    await sql('create index if not exists idx_public_hits_time on public_hits (hit_at)');
+    hitsTableReady = true;
+  }
+  const ip = clientIp(req);
+  const [r] = (await sql(
+    `select count(*) filter (where ip = $1)::int as mine, count(*)::int as total
+       from public_hits where kind = $2 and hit_at > now() - interval '1 hour'`,
+    [ip, kind],
+  )) as { mine: number; total: number }[];
+  if (r.mine >= RATE_PER_IP[kind] || r.total >= RATE_TOTAL[kind]) {
+    throw new HttpError(429, 'Recibimos demasiadas solicitudes. Inténtalo más tarde o escríbenos por WhatsApp.');
+  }
+  await sql('insert into public_hits (ip, kind) values ($1, $2)', [ip, kind]);
+  if (Math.random() < 0.1) await sql(`delete from public_hits where hit_at < now() - interval '1 day'`);
+}
+
 // Columnas de una reserva en el formato que usa la página (fechas como texto, sin zonas horarias).
 const BOOKING_COLS = `id, code, name, phone, email, address, district, service_type, description,
   to_char(appointment_date, 'YYYY-MM-DD') as date, to_char(appointment_time, 'HH24:MI') as time, status, admin_notes,
@@ -283,6 +311,16 @@ async function route(req: Request, path: string, url: URL): Promise<Response> {
     const b = await body();
     if (str(b.website)) throw new HttpError(400, 'Solicitud rechazada.');
     validateBooking(b, false);
+    await rateLimit(req, 'booking');
+    const phoneDigits = str(b.phone).replace(/\D/g, '').slice(-9);
+    const [{ n: activeForPhone }] = (await sql(
+      `select count(*)::int as n from bookings where right(regexp_replace(phone, '\\D', '', 'g'), 9) = $1
+         and appointment_date >= $2::date and status in ('PENDIENTE', 'CONFIRMADA')`,
+      [phoneDigits, limaNow().date],
+    )) as { n: number }[];
+    if (activeForPhone >= MAX_ACTIVE_PER_PHONE) {
+      throw new HttpError(409, 'Ya tienes varias citas pendientes con este teléfono. Escríbenos por WhatsApp para agendar otra.');
+    }
     if (!bookable(str(b.date))) throw new HttpError(409, 'La fecha seleccionada no está disponible para reservas.');
     if (!SLOTS.includes(str(b.time))) throw new HttpError(409, 'El horario seleccionado no es válido.');
     const now = limaNow();
@@ -320,6 +358,7 @@ async function route(req: Request, path: string, url: URL): Promise<Response> {
     if (b.privacyAccepted !== true) e.privacyAccepted = 'Debes aceptar la política de privacidad.';
     if (Object.keys(e).length) throw bad(e);
     if (!str(b.website)) {
+      await rateLimit(req, 'contact');
       await sql`insert into contact_messages (name, phone, email, message, is_read, created_at) values (${str(b.name)}, ${str(b.phone)}, ${opt(b.email)}, ${str(b.message)}, false, now())`;
     }
     return json({ ok: true, message: '¡Gracias! Te contactaremos muy pronto.' }, 201);
@@ -330,7 +369,9 @@ async function route(req: Request, path: string, url: URL): Promise<Response> {
     const email = str(b.email).toLowerCase();
     if (!email) throw bad({ email: 'Ingresa tu correo.' });
     if (!EMAIL.test(email) || email.length > 160) throw bad({ email: 'Ingresa un correo válido.' });
-    if (!str(b.website)) await sql`insert into newsletter_subscribers (email, created_at) values (${email}, now()) on conflict (email) do nothing`;
+    if (str(b.website)) return json({ ok: true, message: '¡Listo! Recibirás nuestros consejos y promociones.' });
+    await rateLimit(req, 'newsletter');
+    await sql`insert into newsletter_subscribers (email, created_at) values (${email}, now()) on conflict (email) do nothing`;
     return json({ ok: true, message: '¡Listo! Recibirás nuestros consejos y promociones.' });
   }
 
@@ -400,7 +441,7 @@ async function route(req: Request, path: string, url: URL): Promise<Response> {
     return json({ items: p.rows.map(adminBooking), page: p.page, size: p.size, total: p.total, totalPages: p.totalPages });
   }
 
-  const st = a.match(/^bookings\/(\d+)\/status$/);
+  const st = a.match(/^bookings\/(\d{1,12})\/status$/);
   if (st && m === 'PATCH') {
     const b = await body();
     if (!STATUSES.includes(str(b.status))) throw bad({ status: 'Indica el nuevo estado.' });
@@ -418,7 +459,7 @@ async function route(req: Request, path: string, url: URL): Promise<Response> {
     const p = await page('contact_messages', 'id, name, phone, email, message, is_read, created_at', 'created_at desc', url);
     return json({ items: p.rows.map((r) => ({ id: Number(r.id), name: r.name, phone: r.phone, email: r.email, message: r.message, read: r.is_read, createdAt: r.created_at })), page: p.page, size: p.size, total: p.total, totalPages: p.totalPages });
   }
-  const rd = a.match(/^contacts\/(\d+)\/read$/);
+  const rd = a.match(/^contacts\/(\d{1,12})\/read$/);
   if (rd && m === 'PATCH') {
     const rows = await sql`update contact_messages set is_read = true where id = ${Number(rd[1])} returning id, name, phone, email, message, is_read, created_at`;
     if (!rows.length) throw new HttpError(404, 'Mensaje no encontrado.');
@@ -453,7 +494,7 @@ async function route(req: Request, path: string, url: URL): Promise<Response> {
     );
     return json(adminBooking(rows[0]), 201);
   }
-  const ag = a.match(/^agenda\/(\d+)$/);
+  const ag = a.match(/^agenda\/(\d{1,12})$/);
   if (ag && m === 'PUT') {
     const b = await body();
     validateBooking(b, true);
@@ -488,7 +529,7 @@ async function route(req: Request, path: string, url: URL): Promise<Response> {
     );
     return json(client(rows[0]), 201);
   }
-  const cl = a.match(/^clients\/(\d+)$/);
+  const cl = a.match(/^clients\/(\d{1,12})$/);
   if (cl && m === 'PUT') {
     const c = await body();
     validateClient(c);
@@ -505,7 +546,7 @@ async function route(req: Request, path: string, url: URL): Promise<Response> {
     await sql`delete from clients where id = ${Number(cl[1])}`;
     return json({ ok: true });
   }
-  const rem = a.match(/^clients\/(\d+)\/reminded$/);
+  const rem = a.match(/^clients\/(\d{1,12})\/reminded$/);
   if (rem && m === 'POST') {
     const rows = await sql(`update clients set last_reminder = $1::date, updated_at = now() where id = $2 returning ${CLIENT_COLS}`, [limaNow().date, Number(rem[1])]);
     if (!rows.length) throw new HttpError(404, 'Cliente no encontrado.');
