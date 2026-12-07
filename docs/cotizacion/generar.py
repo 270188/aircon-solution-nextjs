@@ -245,6 +245,7 @@ th.c, th.r {{ text-align: center; }} th.r {{ text-align: right; }}
 .term span {{ font-size: 8.4pt; }}
 
 .bottom {{ display: grid; grid-template-columns: 1fr 66mm; gap: 8mm; align-items: end; margin-top: auto; padding-bottom: 4mm; }}
+.notas {{ font-size: 8pt; color: var(--muted); margin-top: 3mm; }}
 .bank {{ font-size: 8.4pt; color: var(--muted); }}
 .bank b {{ color: var(--navy); font-family: 'Poppins'; font-size: 8pt; letter-spacing: 1px; text-transform: uppercase; }}
 .bank p {{ margin-top: 1mm; }}
@@ -328,11 +329,12 @@ footer .web {{ color: var(--orange); font-weight: 700; }}
 
     <section class="terms">
       <div class="term"><b>Forma de pago</b><span>{E(D.get("forma_pago", "60 % de adelanto y 40 % al terminar. Venta de equipos: 100 % adelantado"))}</span></div>
-      <div class="term"><b>Plazo</b><span>3 días hábiles desde la aprobación</span></div>
-      <div class="term"><b>Garantía</b><span>Por escrito, según el trabajo y los repuestos</span></div>
+      <div class="term"><b>Plazo</b><span>{E(D.get("plazo", "3 días hábiles desde la aprobación"))}</span></div>
+      <div class="term"><b>Garantía</b><span>{E(D.get("garantia", "Por escrito, según el trabajo y los repuestos"))}</span></div>
       <div class="term"><b>Validez</b><span>{int(D["validez_dias"])} días calendario desde la emisión</span></div>
     </section>
 
+{"".join(['    <p class="notas">' + " · ".join(E(n) for n in D["notas"]) + "</p>"]) if D.get("notas") else ""}
     <section class="bottom">
       <div class="bank">
         <b>Datos para el pago</b>
