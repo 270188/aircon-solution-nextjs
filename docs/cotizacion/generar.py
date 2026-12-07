@@ -146,6 +146,13 @@ rows = "\n".join(
     for i, (t, d, q, u, p) in enumerate(ITEMS, 1)
 )
 
+# "equipos": {"columnas": [...], "filas": [[...], ...]} agrega la tabla «Equipos a intervenir» antes de los precios.
+EQ = D.get("equipos")
+EQUIPOS = ("""    <h3 class="eq-t">Equipos a intervenir</h3>
+    <table class="eq"><thead><tr><th>N.°</th>""" + "".join(f"<th>{E(c)}</th>" for c in EQ["columnas"]) + "</tr></thead><tbody>"
+           + "".join(f'<tr><td class="n">{i:02d}</td>' + "".join(f"<td>{E(str(v)) if v else '<span class=\"blank\"></span>'}</td>" for v in fila) + "</tr>"
+                     for i, fila in enumerate(EQ["filas"], 1)) + "</tbody></table>") if EQ else ""
+
 # "compacto": true junta las filas para que una cotización con muchas partidas entre en una sola hoja.
 COMPACTO = """
 tbody td { padding: 1.2mm 3mm; }
@@ -245,6 +252,9 @@ th.c, th.r {{ text-align: center; }} th.r {{ text-align: right; }}
 .term span {{ font-size: 8.4pt; }}
 
 .bottom {{ display: grid; grid-template-columns: 1fr 66mm; gap: 8mm; align-items: end; margin-top: auto; padding-bottom: 4mm; }}
+.eq-t {{ font-family: 'Poppins'; font-weight: 700; font-size: 8pt; letter-spacing: 1.6px; color: var(--blue); text-transform: uppercase; margin: 0 0 -1mm; }}
+table.eq {{ margin-bottom: 1mm; }} table.eq th {{ padding-top: 1.8mm; padding-bottom: 1.8mm; }} table.eq td {{ padding-top: 1.1mm; padding-bottom: 1.1mm; }}
+.blank {{ display: inline-block; width: 22mm; border-bottom: 1px solid #9aa7b6; height: 3mm; }}
 .notas {{ font-size: 8pt; color: var(--muted); margin-top: 3mm; }}
 .bank {{ font-size: 8.4pt; color: var(--muted); }}
 .bank b {{ color: var(--navy); font-family: 'Poppins'; font-size: 8pt; letter-spacing: 1px; text-transform: uppercase; }}
@@ -292,6 +302,7 @@ footer .web {{ color: var(--orange); font-weight: 700; }}
           {"" if not C.get("atencion") else "<dt>Atención</dt><dd>" + C["atencion"] + "</dd>"}
           {"<dt>Dirección</dt><dd>" + C["direccion"] + "</dd>" if C.get("direccion") else ""}
           {"<dt>Teléfono</dt><dd>" + C["telefono"] + "</dd>" if C.get("telefono") else ""}
+          {"".join("<dt>" + E(k) + "</dt><dd>" + E(v) + "</dd>" for k, v in D["cliente"].get("extra", []))}
         </dl>
       </div>
       <div class="card">
@@ -308,6 +319,7 @@ footer .web {{ color: var(--orange); font-weight: 700; }}
     <p class="intro">De nuestra consideración: por medio de la presente le hacemos llegar nuestra propuesta
       para los trabajos solicitados.{" <strong>Precios sin IGV; el IGV (18 %) se suma al final.</strong>" if CON_IGV else ""}</p>
 
+{EQUIPOS}
     <table>
       <thead><tr>
         <th>N.°</th><th>Descripción</th><th class="c">Cant.</th><th class="c">Und.</th>
