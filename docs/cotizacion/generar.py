@@ -350,9 +350,9 @@ footer .web {{ color: var(--orange); font-weight: 700; }}
     <section class="bottom">
       <div class="bank">
         <b>Datos para el pago</b>
-        <p>BCP · Cuenta en Soles: <strong>1933184590074</strong></p>
-        <p>CCI: <strong>00219300318459007410</strong></p>
-        <p>Titular: {E(D.get("titular", "AIRCONSOLUTION SERVICES SAC"))} · RUC {E(D.get("ruc_titular", D["ruc_empresa"]))}</p>
+        <p>{E(D.get("banco", "BBVA"))} · Cuenta en Soles: <strong>{E(D.get("cuenta", "0011-0970-0100048714"))}</strong></p>
+        <p>CCI: <strong>{E(D.get("cci", "011-970-000100048714-18"))}</strong></p>
+        <p>Titular: {E(D.get("titular", "AIRCONSOLUTION SERVICES SAC"))} · RUC {E(D.get("ruc_titular", "20616633733"))}</p>
       </div>
       <div class="sign">
         <div class="line">AIRCONSOLUTION SERVICES SAC</div>
