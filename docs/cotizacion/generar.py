@@ -120,6 +120,13 @@ if D.get("total_con_igv"):
     if abs(subtotal - round(total / 1.18, 2)) > 0.005:
         raise SystemExit(f"Las partidas suman {subtotal:.2f}; para un total de {total:.2f} deben sumar {total / 1.18:.2f}")
     igv = round(total - subtotal, 2)
+# "precios_con_igv": true → los precios de las partidas ya incluyen IGV; el cuadro muestra
+# valor de venta (total / 1.18), IGV y total = suma de partidas.
+PRECIOS_CON_IGV = CON_IGV and D.get("precios_con_igv", False)
+if PRECIOS_CON_IGV:
+    total = round(subtotal, 2)
+    subtotal = round(total / 1.18, 2)
+    igv = round(total - subtotal, 2)
 fecha = dt.date.fromisoformat(D["fecha"])
 valida = fecha + dt.timedelta(days=int(D["validez_dias"]))
 C = {k: html.escape(str(v)) for k, v in D["cliente"].items()}
@@ -317,7 +324,7 @@ footer .web {{ color: var(--orange); font-weight: 700; }}
     </section>
 
     <p class="intro">De nuestra consideración: por medio de la presente le hacemos llegar nuestra propuesta
-      para los trabajos solicitados.{" <strong>Precios sin IGV; el IGV (18 %) se suma al final.</strong>" if CON_IGV else ""}</p>
+      para los trabajos solicitados.{(" <strong>Precios con IGV incluido.</strong>" if PRECIOS_CON_IGV else " <strong>Precios sin IGV; el IGV (18 %) se suma al final.</strong>") if CON_IGV else ""}</p>
 
 {EQUIPOS}
     <table>
@@ -333,7 +340,7 @@ footer .web {{ color: var(--orange); font-weight: 700; }}
     <section class="sum">
       <div class="words"><b>SON</b>{en_letras(total)}</div>
       <div class="totals">
-{f"""        <div><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
+{f"""        <div><span>{"Valor de venta" if PRECIOS_CON_IGV else "Subtotal"}</span><strong>{money(subtotal)}</strong></div>
         <div><span>IGV (18 %)</span><strong>{money(igv)}</strong></div>""" if CON_IGV else ""}
         <div class="grand"><span>TOTAL</span><span>{money(total)}</span></div>
       </div>
