@@ -226,6 +226,7 @@ export const checklist = [
   'Repuestos originales y garantía por escrito',
   'Atención de emergencias 24/7',
   'Presupuestos transparentes, sin sorpresas',
+  'Empresa formal con RUC 20 y cuenta bancaria empresarial',
 ];
 
 export const testimonials = [
@@ -275,7 +276,7 @@ export const faqs = [
   },
   {
     q: '¿Emiten factura?',
-    a: 'Sí, emitimos boleta o factura electrónica como AIRCONSOLUTION SERVICES SAC.',
+    a: 'Sí, emitimos boleta o factura electrónica como AIRCONSOLUTION SERVICES SAC. Somos una empresa formal con RUC 20616633733 y cuenta bancaria empresarial.',
   },
 ];
 
