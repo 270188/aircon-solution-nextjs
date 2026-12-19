@@ -4,7 +4,6 @@ import { Route, Routes, useLocation } from 'react-router';
 import { Effects } from './layout/Effects';
 import { Footer } from './layout/Footer';
 import { Header } from './layout/Header';
-import { Preloader } from './layout/Preloader';
 import { Toasts } from './layout/Toasts';
 import { servicePages } from './core/site.data';
 import { HomePage } from './pages/HomePage';
@@ -58,7 +57,6 @@ function SiteApp() {
   return (
     <>
       <a className="skip-link" href="#contenido">Saltar al contenido</a>
-      <Preloader />
       <Header />
       <main id="contenido" tabIndex={-1}>
         <Suspense fallback={<div style={{ minHeight: '80vh' }} />}>
