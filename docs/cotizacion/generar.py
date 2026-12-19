@@ -10,7 +10,7 @@ Requiere Node con Playwright y Chromium (a-pdf.cjs convierte el HTML a PDF).
 import base64
 import datetime as dt
 import html
-import json
+import json, os
 import pathlib
 import re
 import sys
@@ -64,6 +64,11 @@ D = {
 }
 if len(sys.argv) > 3:
     D.update(json.loads(pathlib.Path(sys.argv[3]).read_text(encoding="utf-8")))
+
+# Firma escaneada (PNG con fondo transparente): "firma_png" en el JSON o variable COT_FIRMA_PNG.
+_firma = D.get("firma_png") or os.environ.get("COT_FIRMA_PNG")
+FIRMA = (f'<img class="firma" src="data:image/png;base64,{b64(pathlib.Path(_firma))}" alt="Firma">'
+         if _firma and pathlib.Path(_firma).is_file() else "")
 
 UNIDADES = ["", "UNO", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE", "DIEZ",
             "ONCE", "DOCE", "TRECE", "CATORCE", "QUINCE", "DIECISÉIS", "DIECISIETE", "DIECIOCHO",
@@ -267,6 +272,8 @@ table.eq {{ margin-bottom: 1mm; }} table.eq th {{ padding-top: 1.8mm; padding-bo
 .bank b {{ color: var(--navy); font-family: 'Poppins'; font-size: 8pt; letter-spacing: 1px; text-transform: uppercase; }}
 .bank p {{ margin-top: 1mm; }}
 .sign {{ text-align: center; font-size: 8.4pt; }}
+/* firma escaneada opcional: "firma_png" en el JSON */
+.sign .firma {{ display:block; height:17mm; margin:0 auto -3mm; }}
 .sign .line {{ border-top: 1.2px solid var(--navy); padding-top: 1.6mm; margin-top: 7mm; font-weight: 600; color: var(--navy); }}
 .sign span {{ color: var(--muted); }}
 
@@ -362,8 +369,8 @@ footer .web {{ color: var(--orange); font-weight: 700; }}
         <p>Titular: {E(D.get("titular", "AIRCONSOLUTION SERVICES SAC"))} · RUC {E(D.get("ruc_titular", "20616633733"))}</p>
       </div>
       <div class="sign">
-        <div class="line">AIRCONSOLUTION SERVICES SAC</div>
-        <span>Firma y sello</span>
+        {FIRMA}<div class="line">{E(D.get("firmante", "AIRCONSOLUTION SERVICES SAC"))}</div>
+        <span>{E(D.get("cargo_firmante", "Firma y sello"))}</span>
       </div>
     </section>
   </main>
